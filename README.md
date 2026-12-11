@@ -28,7 +28,8 @@ views (`multipass_and`), and bands mixing rows of both signatures
    `28.5inch`, punctuation dropped) and key-value pairs are mapped to canonical
    attributes.
 2. **MinHash + banded LSH** (`dupdetect/lsh.py`): signatures from universal
-   hash functions `(a·x + b) mod p` (240 per view, 480 for the combined pass).
+   hash functions `(a·x + b) mod p`. Every method gets the same budget of 480
+   hash functions: a single pass uses all 480, the multi-view methods 240 per view.
    For a target threshold *t*, `b` bands of `r` rows are taken from the first
    `b·r` hash functions so that `(1/b)^(1/r) ≈ t`. A pair is a candidate if it
    shares a bucket in any band.
@@ -148,7 +149,7 @@ Useful options for `run` (see `python -m dupdetect run --help`):
 | `--hash-seeds 3 --matcher-hash-seeds 1` | independent hash-function sets per bootstrap; how many get the matcher |
 | `--resume` | continue an interrupted run |
 | `--keep-same-shop --keep-brand-conflicts --size-tolerance -1` | disable the cheap filters |
-| `--n-hashes 240` | signature length per view (the combined pass gets twice as many) |
+| `--n-hashes 240` | hash functions per view in multi-view methods; single passes get twice as many |
 | `--thresholds ...`, `--multipass-thresholds ...` | LSH thresholds to sweep |
 | `--q 5 --max-df 0.5` | q-gram length and frequent-q-gram pruning for view A |
 | `--methods ...` | which methods to run |

@@ -72,7 +72,9 @@ Pair = Tuple[int, int]
 SINGLE_PASS_METHODS = ("model_words", "model_words_strong", "title_qgrams", "attributes", "concat")
 MULTIPASS_METHODS = ("multipass", "multipass_routed", "multipass_and", "crossband")
 ALL_METHODS = SINGLE_PASS_METHODS + MULTIPASS_METHODS
-MULTIPASS_PASSES = ("title_qgrams", "attributes")
+# Signatures of the two views as used by the multi-view methods (n_hashes each). The
+# single-pass methods hash their own token sets with 2 * n_hashes, the same total budget.
+MULTIPASS_PASSES = ("pass_a", "pass_b")
 AND_LOOSE_THRESHOLDS = tuple(round(0.05 * k, 2) for k in range(1, 11))  # 0.05 ... 0.5
 AND_STRICT_THRESHOLDS = (None, 0.5, 0.6, 0.7, 0.8, 0.9)                  # None: no OR part
 CROSS_ROWS_A = (1, 2, 3, 4, 6, 8)
@@ -88,7 +90,7 @@ BUDGETS = (0.0005, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03,
 
 @dataclass
 class Config:
-    n_hashes: int = 240             # signature length of ONE pass (concat gets 2x)
+    n_hashes: int = 240             # per view in multi-view methods; single passes get 2x
     thresholds: Sequence[float] = THRESHOLDS
     multipass_thresholds: Sequence[float] = MULTIPASS_THRESHOLDS
     budgets: Sequence[float] = BUDGETS
@@ -152,6 +154,8 @@ class SplitState:
             "model_words": msmp_plus_model_words(self.products),
             "model_words_strong": [model_words_strong(v, p) for v, p in zip(self.views, self.products)],
             "concat": [x | y for x, y in zip(a, b)],
+            MULTIPASS_PASSES[0]: a,
+            MULTIPASS_PASSES[1]: b,
         }
         self.signatures: Dict[str, np.ndarray] = {}
         self.minhash_seconds: Dict[str, float] = {}
@@ -213,7 +217,8 @@ class SplitState:
 
 
 def n_hashes(cfg: Config, name: str) -> int:
-    return cfg.n_hashes * (2 if name == "concat" else 1)
+    """Signature length: every method gets the same total budget of 2 * n_hashes."""
+    return cfg.n_hashes if name in MULTIPASS_PASSES else 2 * cfg.n_hashes
 
 
 Setting = Tuple[str, Tuple[Tuple[str, object], ...]]  # (method, ((parameter, value), ...))

@@ -112,7 +112,7 @@ def _add_run_options(p: argparse.ArgumentParser, out: str) -> None:
     p.add_argument("--out", type=Path, default=Path(out))
     p.add_argument("--bootstraps", type=int, default=10)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--n-hashes", type=int, default=240, help="signature length per pass")
+    p.add_argument("--n-hashes", type=int, default=240, help="hash functions per view in multi-view methods; single passes get twice as many")
     p.add_argument("--thresholds", type=float, nargs="+", help="LSH thresholds swept by single passes")
     p.add_argument("--multipass-thresholds", type=float, nargs="+",
                    help="thresholds per pass for the multi-pass grid")
