@@ -6,8 +6,10 @@ product pairs. Locality-Sensitive Hashing (LSH), implemented from scratch,
 selects candidate pairs; a lightweight classifier decides which candidates are
 duplicates.
 
-The method extends the MSMP+ line of work (Hartveld et al., CAiSE 2018) with
-two **new product representations**, hashed together in one LSH pass:
+The method extends the MSMP+ line of work (Hartveld et al., CAiSE 2018) by
+replacing its model words with two other product representations, built from
+well-known techniques (character q-grams and attribute normalisation) and
+hashed together in one LSH pass:
 
 | View | Representation | Role |
 |------|----------------|------|
