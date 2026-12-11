@@ -1,6 +1,6 @@
 # Scalable Product Duplicate Detection with LSH over Two Product Views
 
-Finds descriptions of the same television across four Web shops (Amazon,
+Finds descriptions of the same television across four webshops (Amazon,
 Newegg, Best Buy, TheNerds) while comparing only a small fraction of all
 product pairs. Locality-Sensitive Hashing (LSH), implemented from scratch,
 selects candidate pairs; a lightweight classifier decides which candidates are
@@ -20,6 +20,20 @@ alternatives: separate passes combined with OR (`multipass`), OR with Pass B
 restricted to products without a model code (`multipass_routed`), AND of the
 views (`multipass_and`), and bands mixing rows of both signatures
 (`crossband`). None did significantly better than the single combined pass.
+
+## Main results
+
+Test set, 20 bootstraps × 3 hash-function sets, 480 hash functions for every
+method, settings chosen on training data (full tables via `python -m dupdetect report`):
+
+| Pair completeness at | ≤ 0.5% | ≤ 1% | ≤ 2% | ≤ 5% | ≤ 10% of comparisons |
+|---|---|---|---|---|---|
+| `concat` (main method) | 0.70 | 0.81 | 0.90 | 0.95 | 0.98 |
+| `model_words_strong` | 0.24 | 0.31 | 0.43 | 0.58 | 0.70 |
+| `model_words` (MSMP+ as published) | 0.09 | 0.15 | 0.24 | 0.43 | 0.60 |
+
+After the matcher, `concat` reaches F1 = 0.668 at 5% of the comparisons, the
+same as matching all filtered pairs (0.662).
 
 ## Pipeline
 
@@ -97,6 +111,7 @@ dupdetect/
   __main__.py         command line interface
 tests/test_core.py    unit tests
 scripts/tune_pass_a.py  how view A was chosen (training data only)
+scripts/failure_analysis.py  where the duplicates are lost: LSH, filters or classifier
 ```
 
 ### How view A was tuned
@@ -126,7 +141,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q                      # unit tests
 
-# final evaluation (about 2.5 minutes per bootstrap with 3 hash seeds)
+# final evaluation (about 4.5 minutes per bootstrap with 3 hash seeds)
 .venv/bin/python -m dupdetect run --bootstraps 20 --hash-seeds 3 \
     --methods model_words model_words_strong title_qgrams attributes concat multipass crossband \
     --out results/final.csv
@@ -136,6 +151,9 @@ python3 -m venv .venv
 
 # filter ablation on the main method: none, shop, shop+brand, shop+brand+size
 .venv/bin/python -m dupdetect ablation --bootstraps 10 --out results/final_ablation.csv
+
+# failure analysis of the main method at 1% and 5% of the comparisons (about 3 minutes)
+.venv/bin/python scripts/failure_analysis.py --bootstraps 20
 ```
 
 Each bootstrap is saved to `<out>_parts/` as soon as it finishes; after an
@@ -159,7 +177,7 @@ The results CSV has one row per bootstrap × hash seed × method × setting, wit
 test metrics, timings, the training fraction and PC, and `selected_budgets`
 (the budgets for which the setting was chosen on training data). `plot`
 averages over bootstraps and writes `pq`, `pc`, `f1_star` and `f1` figures
-(PDF for the paper, PNG for viewing) plus `overview.png`; `--logx` writes
+(PDF for print, PNG for viewing) plus `overview.png`; `--logx` writes
 log-scale versions. Single passes are drawn per threshold; multi-view methods
 follow their training-selected settings over a faint scatter of their grid.
 
